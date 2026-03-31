@@ -453,7 +453,7 @@
         
         for (let i = 0; i < scannedBatches.length; i++) {
             let b = scannedBatches[i];
-            let statusIcon = b.status === 'submitted' ? '?' : '';
+            let statusIcon = b.status === 'submitted' ? '✓' : '';
             html += `
                 <div class="batch-item valid">
                     <div>
@@ -744,8 +744,8 @@
                 errorDiv.style.display = "block";
                 errorDiv.innerHTML = `
                     <strong>Partial Success:</strong><br>
-                    ? ${results.length} bag(s) sent to TR<br>
-                    ? ${failedBatches.length} bag(s) failed:<br>
+                    ✓ ${results.length} bag(s) sent to TR<br>
+                    ✗ ${failedBatches.length} bag(s) failed:<br>
                     ${failedBatches.map(f => `- ${f.batch}: ${f.error}`).join('<br>')}
                     <button class="retry-btn" onclick="retryFailedBatches()">Retry Failed</button>
                 `;
