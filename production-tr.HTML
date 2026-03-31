@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Production - Receive to TR</title>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        .header {
+            background: white;
+            padding: 20px;
+            border-radius: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .header h1 {
+            color: #764ba2;
+            font-size: 1.5rem;
+        }
+        .header p {
+            color: #666;
+            font-size: 0.85rem;
+            margin-top: 5px;
+        }
+        .stats {
+            background: #f3e8ff;
+            padding: 8px;
+            border-radius: 12px;
+            margin-top: 10px;
+            font-size: 0.75rem;
+            color: #764ba2;
+        }
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #764ba2;
+            margin-bottom: 15px;
+            border-left: 4px solid #764ba2;
+            padding-left: 12px;
+        }
+        .scan-btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 16px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            border-radius: 12px;
+            width: 100%;
+            cursor: pointer;
+        }
+        .scan-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background: linear-gradient(135deg, #999, #666);
+        }
+        #reader {
+            width: 100%;
+            margin-top: 15px;
+            border-radius: 12px;
+            overflow: hidden;
+            display: none;
+        }
+        .qr-info {
+            background: #f3e8ff;
+            padding: 15px;
+            border-radius: 12px;
+            margin-top: 15px;
+        }
+        .qr-info .data-grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 8px;
+            font-size: 0.85rem;
+            margin-top: 8px;
+        }
+        .operator-info {
+            background: #e8f0fe;
+            padding: 12px;
+            border-radius: 12px;
+            margin-top: 8px;
+            text-align: center;
+            color: #1a73e8;
+            font-weight: 500;
+        }
+        .batch-list {
+            background: #f5f5f5;
+            padding: 12px;
+            border-radius: 12px;
+            margin-top: 12px;
+            max-height: 250px;
+            overflow-y: auto;
+        }
+        .batch-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            border-bottom: 1px solid #ddd;
+            font-size: 0.8rem;
+        }
+        .batch-item:last-child {
+            border-bottom: none;
+        }
+        .batch-item.valid {
+            border-left: 4px solid #34a853;
+            background: #f0fff0;
+        }
+        .batch-item.duplicate {
+            border-left: 4px solid #fbbc04;
+            background: #fff8e7;
+        }
+        .remove-batch {
+            background: #ea4335;
+            color: white;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.7rem;
+        }
+        .submit-btn {
+            background: linear-gradient(135deg, #34a853, #1e7e34);
+            color: white;
+            border: none;
+            padding: 16px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-radius: 12px;
+            width: 100%;
+            cursor: pointer;
+            margin-top: 16px;
+        }
+        .submit-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 40px;
+            display: none;
+            z-index: 1000;
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        .spinner {
+            width: 30px;
+            height: 30px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #764ba2;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .badge {
+            background: #34a853;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            display: inline-block;
+            margin-top: 10px;
+        }
+        .counter {
+            background: #764ba2;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            display: inline-block;
+            margin-left: 8px;
+        }
+        .warning {
+            color: #ea4335;
+            font-size: 0.7rem;
+            margin-top: 8px;
+            padding: 8px;
+            background: #ffebee;
+            border-radius: 8px;
+            display: none;
+        }
+        .error-message {
+            background: #ffebee;
+            color: #c62828;
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 10px;
+            font-size: 0.8rem;
+            display: none;
+        }
+        .retry-btn {
+            background: #1a73e8;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.7rem;
+            margin-left: 8px;
+        }
+        .info-text {
+            background: #e3f2fd;
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 10px;
+            font-size: 0.75rem;
+            color: #1a73e8;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>Production Department</h1>
+        <p>Receive Product to Transfer Zone (TR)</p>
+        <div class="badge">Multiple Bag Scanning</div>
+        <div class="stats">Scan unlimited bags | Submit all at once to TR</div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">
+            Scan QR Code
+            <span id="scanCounter" class="counter"></span>
+        </div>
+        <button class="scan-btn" id="scanBtn" onclick="startScanner()">Scan QR Code</button>
+        <div id="reader"></div>
+        <div id="qrInfo" class="qr-info" style="display: none;"></div>
+        
+        <div id="batchListContainer" style="display: none;">
+            <div class="card-title" style="margin-top: 15px;">Scanned Bags</div>
+            <div id="batchList" class="batch-list"></div>
+        </div>
+        
+        <div id="duplicateWarning" class="warning">
+            Duplicate bag detected. This bag is already in the list.
+        </div>
+        <div id="errorMessage" class="error-message"></div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">Operator Information</div>
+        <div id="operatorDisplay" class="operator-info">Loading user information...</div>
+        <div class="info-text">
+            Bags will be sent to Transfer Zone (TR) with status "In Transit"
+        </div>
+    </div>
+
+    <div class="card">
+        <button class="submit-btn" id="submitBtn" onclick="submitData()" disabled>Send to Transfer Zone (TR)</button>
+    </div>
+
+    <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <p>Sending to TR...</p>
+    </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+    // Configuration
+    const WEBHOOK_URL = 'https://qyapi.weixin.qq.com/cgi-bin/wedoc/smartsheet/webhook?key=5B85XUMwlRQQNkgpsqRpArmr0ZvKBNrPzu4gQePPDaDliYUy2ww2Fx73I20WUFmhHCdODQnVwOH2h68od5zqcz29GSFjKGvUR0UjtN7WoxjC';
+    
+    let scannedBatches = [];
+    let operatorName = "";
+    let operatorUserId = "";
+    
+    function parseQRCode(qrData) {
+        try {
+            let result = {
+                qr: qrData,
+                fullBatchNumber: "",
+                product: "",
+                batchReference: "",
+                batchLetter: "",
+                netWeight: "",
+                emptyBagWeight: ""
+            };
+            
+            let parts = qrData.split('/');
+            
+            if (parts.length >= 1) {
+                result.fullBatchNumber = parts[0];
+                let dashParts = parts[0].split('-');
+                
+                if (dashParts.length >= 1) result.product = dashParts[0];
+                if (dashParts.length >= 3) {
+                    let refParts = dashParts.slice(1, dashParts.length - 1);
+                    result.batchReference = refParts.join('-');
+                }
+                if (dashParts.length >= 2) result.batchLetter = dashParts[dashParts.length - 1];
+            }
+            
+            if (parts.length >= 2 && parts[1].includes('kg')) {
+                result.netWeight = parts[1].replace('kg', '');
+            }
+            
+            if (parts.length >= 4 && parts[3].includes('kg')) {
+                result.emptyBagWeight = parts[3].replace('kg', '');
+            }
+            
+            return result;
+        } catch (e) {
+            return null;
+        }
+    }
+    
+    let html5QrCode;
+    
+    function startScanner() {
+        const readerDiv = document.getElementById("reader");
+        readerDiv.style.display = "block";
+        
+        if (html5QrCode) {
+            html5QrCode.stop().then(() => startScanning()).catch(() => startScanning());
+        } else {
+            startScanning();
+        }
+    }
+    
+    function startScanning() {
+        html5QrCode = new Html5Qrcode("reader");
+        
+        html5QrCode.start(
+            { facingMode: "environment" },
+            { fps: 10, qrbox: { width: 250, height: 250 } },
+            (qrCodeMessage) => {
+                html5QrCode.stop();
+                document.getElementById("reader").style.display = "none";
+                processQRData(qrCodeMessage);
+            },
+            (errorMessage) => {}
+        ).catch((err) => {
+            showToast("Camera error. Please refresh and try again.");
+            document.getElementById("reader").style.display = "none";
+        });
+    }
+    
+    function processQRData(qrData) {
+        let parsed = parseQRCode(qrData);
+        
+        if (parsed && parsed.product) {
+            // Check for duplicate
+            let existing = scannedBatches.find(b => b.fullBatchNumber === parsed.fullBatchNumber);
+            
+            if (existing) {
+                showToast("Duplicate bag - already in list");
+                displayDuplicateWarning(parsed);
+                return;
+            }
+            
+            addScannedBatch(parsed);
+            displayQRInfo(parsed);
+            showToast("Bag added to list");
+            checkEnableSubmit();
+        } else {
+            showToast("Invalid QR Code format");
+        }
+    }
+    
+    function displayDuplicateWarning(parsed) {
+        const warningDiv = document.getElementById("duplicateWarning");
+        warningDiv.style.display = "block";
+        warningDiv.innerHTML = "Duplicate bag detected: " + parsed.fullBatchNumber + " is already in the list.";
+        setTimeout(() => {
+            warningDiv.style.display = "none";
+        }, 3000);
+    }
+    
+    function addScannedBatch(batch) {
+        let batchEntry = {
+            id: Date.now() + Math.random(),
+            fullBatchNumber: batch.fullBatchNumber,
+            product: batch.product,
+            batchReference: batch.batchReference,
+            batchLetter: batch.batchLetter,
+            netWeight: batch.netWeight,
+            emptyBagWeight: batch.emptyBagWeight,
+            qr: batch.qr,
+            timestamp: new Date().toISOString(),
+            status: "pending"
+        };
+        
+        scannedBatches.push(batchEntry);
+        updateBatchListDisplay();
+        updateScanCounter();
+    }
+    
+    function removeScannedBatch(id) {
+        scannedBatches = scannedBatches.filter(b => b.id !== id);
+        updateBatchListDisplay();
+        updateScanCounter();
+        checkEnableSubmit();
+    }
+    
+    function updateBatchListDisplay() {
+        const container = document.getElementById("batchListContainer");
+        const batchListDiv = document.getElementById("batchList");
+        
+        if (scannedBatches.length === 0) {
+            container.style.display = "none";
+            return;
+        }
+        
+        container.style.display = "block";
+        
+        let totalNetWeight = 0;
+        for (let i = 0; i < scannedBatches.length; i++) {
+            totalNetWeight += parseFloat(scannedBatches[i].netWeight);
+        }
+        
+        let html = '<div style="padding: 8px; background: #e8f0fe; border-radius: 8px; margin-bottom: 10px; font-size: 0.75rem;">';
+        html += '<strong>Total:</strong> ' + scannedBatches.length + ' bag(s) | ';
+        html += '<strong>Total Net Weight:</strong> ' + totalNetWeight.toFixed(1) + ' kg';
+        html += '</div>';
+        
+        for (let i = 0; i < scannedBatches.length; i++) {
+            let b = scannedBatches[i];
+            let statusIcon = b.status === 'submitted' ? '?' : '';
+            html += `
+                <div class="batch-item valid">
+                    <div>
+                        <strong>${b.product}</strong> ${b.batchLetter} ${statusIcon}<br>
+                        <small>Batch: ${b.fullBatchNumber}</small><br>
+                        <small>Net: ${b.netWeight} kg | Empty: ${b.emptyBagWeight} kg</small>
+                    </div>
+                    <button class="remove-batch" onclick="removeScannedBatch(${b.id})">Remove</button>
+                </div>
+            `;
+        }
+        batchListDiv.innerHTML = html;
+    }
+    
+    function updateScanCounter() {
+        const counter = document.getElementById("scanCounter");
+        counter.textContent = scannedBatches.length + " bag(s)";
+    }
+    
+    function displayQRInfo(batch) {
+        const infoDiv = document.getElementById("qrInfo");
+        infoDiv.style.display = "block";
+        infoDiv.innerHTML = `
+            <h4>Bag Added</h4>
+            <div class="data-grid">
+                <span><strong>Batch Number:</strong></span><span>${batch.fullBatchNumber}</span>
+                <span><strong>Product:</strong></span><span>${batch.product}</span>
+                <span><strong>Batch Letter:</strong></span><span>${batch.batchLetter}</span>
+                <span><strong>Net Weight:</strong></span><span>${batch.netWeight} kg</span>
+                <span><strong>Empty Bag:</strong></span><span>${batch.emptyBagWeight} kg</span>
+            </div>
+            <div style="margin-top: 8px; color: #34a853;">Added to list. Total: ${scannedBatches.length} bag(s)</div>
+        `;
+        
+        setTimeout(() => {
+            infoDiv.style.display = "none";
+        }, 3000);
+    }
+    
+    function getWeComUser() {
+        return new Promise((resolve) => {
+            if (typeof wx !== 'undefined' && wx.agentConfig) {
+                wx.agentConfig({
+                    corpid: '',
+                    agentid: '',
+                    timestamp: '',
+                    nonceStr: '',
+                    signature: '',
+                    jsApiList: ['getContext'],
+                    success: function() {
+                        wx.getContext({
+                            success: function(res) {
+                                if (res && res.entry && res.entry.userId) {
+                                    resolve({
+                                        name: res.entry.userName || res.entry.userId,
+                                        id: res.entry.userId
+                                    });
+                                } else {
+                                    resolve(getUserFromURL());
+                                }
+                            },
+                            fail: function() {
+                                resolve(getUserFromURL());
+                            }
+                        });
+                    },
+                    fail: function() {
+                        resolve(getUserFromURL());
+                    }
+                });
+            } else {
+                resolve(getUserFromURL());
+            }
+        });
+    }
+    
+    function getUserFromURL() {
+        let urlParams = new URLSearchParams(window.location.search);
+        let userId = urlParams.get('userid') || urlParams.get('userId') || '';
+        let userName = urlParams.get('username') || urlParams.get('userName') || userId || 'Production Operator';
+        
+        if (userId) {
+            return { name: userName, id: userId };
+        }
+        
+        let storageUser = localStorage.getItem('wecom_user');
+        if (storageUser) {
+            try {
+                return JSON.parse(storageUser);
+            } catch(e) {}
+        }
+        
+        return { name: 'Production Operator', id: 'production' };
+    }
+    
+    async function loadWeComUser() {
+        const operatorDisplay = document.getElementById("operatorDisplay");
+        
+        try {
+            let user = await getWeComUser();
+            operatorName = user.name;
+            operatorUserId = user.id;
+            operatorDisplay.innerHTML = `
+                <strong>Operator:</strong> ${operatorName}<br>
+                <strong>ID:</strong> ${operatorUserId}<br>
+                <span style="font-size: 0.75rem;">Auto-detected from WeCom</span>
+            `;
+            checkEnableSubmit();
+        } catch (error) {
+            console.error("Failed to get WeCom user:", error);
+            operatorDisplay.innerHTML = `
+                <strong>Operator:</strong> Unable to detect<br>
+                <span style="font-size: 0.75rem;">Please check WeCom integration</span>
+            `;
+            operatorName = "Production Operator";
+            operatorUserId = "production";
+            checkEnableSubmit();
+        }
+    }
+    
+    function checkEnableSubmit() {
+        const submitBtn = document.getElementById("submitBtn");
+        const hasOperator = operatorName !== "";
+        const hasBags = scannedBatches.length > 0;
+        
+        submitBtn.disabled = !(hasOperator && hasBags);
+    }
+    
+    // Enhanced saveToSmartsheet with retry logic
+    async function saveToSmartsheet(data, retryCount = 0) {
+        const maxRetries = 3;
+        const timeout = 30000; // 30 seconds timeout
+        
+        try {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), timeout);
+            
+            const response = await fetch(WEBHOOK_URL, {
+                method: 'POST',
+                headers: { 
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data),
+                signal: controller.signal
+            });
+            
+            clearTimeout(timeoutId);
+            
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
+            
+            const result = await response.json();
+            return { success: true, data: result };
+            
+        } catch (error) {
+            console.error(`Save attempt ${retryCount + 1} failed:`, error);
+            
+            if (retryCount < maxRetries) {
+                const delay = Math.pow(2, retryCount) * 1000; // Exponential backoff
+                showToast(`Retrying... (${retryCount + 1}/${maxRetries})`);
+                await new Promise(resolve => setTimeout(resolve, delay));
+                return saveToSmartsheet(data, retryCount + 1);
+            }
+            
+            return { 
+                success: false, 
+                error: error.message,
+                batch: data.batchNumber
+            };
+        }
+    }
+    
+    // Send notification to warehouse team
+    async function sendNotification(bags, operator) {
+        try {
+            const notificationData = {
+                action: "TR_NOTIFICATION",
+                type: "NEW_TR_ITEMS",
+                operator: {
+                    name: operator,
+                    id: operatorUserId,
+                    timestamp: new Date().toISOString()
+                },
+                items: bags.map(bag => ({
+                    batchNumber: bag.fullBatchNumber,
+                    product: bag.product,
+                    batchLetter: bag.batchLetter,
+                    netWeight: bag.netWeight,
+                    emptyBagWeight: bag.emptyBagWeight,
+                    timestamp: bag.timestamp
+                })),
+                summary: {
+                    totalBags: bags.length,
+                    totalNetWeight: bags.reduce((sum, bag) => sum + parseFloat(bag.netWeight), 0),
+                    products: [...new Set(bags.map(bag => bag.product))]
+                }
+            };
+            
+            const response = await fetch(WEBHOOK_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(notificationData)
+            });
+            
+            if (!response.ok) {
+                throw new Error(`Notification failed: ${response.status}`);
+            }
+            
+            console.log("Notification sent to warehouse team:", notificationData);
+            return true;
+            
+        } catch (error) {
+            console.error("Failed to send notification:", error);
+            // Don't throw - notification failure shouldn't block the main submission
+            return false;
+        }
+    }
+    
+    async function submitData() {
+        const submitBtn = document.getElementById("submitBtn");
+        const loading = document.getElementById("loading");
+        const errorDiv = document.getElementById("errorMessage");
+        
+        submitBtn.disabled = true;
+        loading.style.display = "block";
+        errorDiv.style.display = "none";
+        
+        const timestamp = new Date().toISOString();
+        
+        try {
+            if (scannedBatches.length === 0) {
+                showToast("No bags to send to TR");
+                loading.style.display = "none";
+                submitBtn.disabled = false;
+                return;
+            }
+            
+            let results = [];
+            let failedBatches = [];
+            let totalNetWeight = 0;
+            
+            // Process each batch with individual error handling
+            for (let i = 0; i < scannedBatches.length; i++) {
+                let batch = scannedBatches[i];
+                totalNetWeight += parseFloat(batch.netWeight);
+                
+                let recordData = {
+                    action: "RECEIVE_TO_TR",
+                    qr_code: batch.qr,
+                    batchNumber: batch.fullBatchNumber,
+                    product: batch.product,
+                    batchReference: batch.batchReference,
+                    batchLetter: batch.batchLetter,
+                    netWeight: parseFloat(batch.netWeight),
+                    emptyBagWeight: parseFloat(batch.emptyBagWeight),
+                    grossWeight: parseFloat(batch.netWeight) + parseFloat(batch.emptyBagWeight),
+                    timestamp: timestamp,
+                    operatorId: operatorUserId,
+                    operatorName: operatorName,
+                    status: "In Transit (TR)",
+                    location: "TR"
+                };
+                
+                const saveResult = await saveToSmartsheet(recordData);
+                
+                if (saveResult.success) {
+                    results.push(recordData);
+                    batch.status = "submitted";
+                } else {
+                    failedBatches.push({
+                        batch: batch.fullBatchNumber,
+                        error: saveResult.error
+                    });
+                }
+                
+                // Update progress
+                updateBatchListDisplay();
+            }
+            
+            // Send notification if any bags were successfully saved
+            if (results.length > 0) {
+                await sendNotification(results, operatorName);
+            }
+            
+            // Handle partial success
+            if (failedBatches.length > 0 && results.length > 0) {
+                errorDiv.style.display = "block";
+                errorDiv.innerHTML = `
+                    <strong>Partial Success:</strong><br>
+                    ? ${results.length} bag(s) sent to TR<br>
+                    ? ${failedBatches.length} bag(s) failed:<br>
+                    ${failedBatches.map(f => `- ${f.batch}: ${f.error}`).join('<br>')}
+                    <button class="retry-btn" onclick="retryFailedBatches()">Retry Failed</button>
+                `;
+                showToast(`${results.length} bag(s) sent to TR, ${failedBatches.length} failed`);
+            } else if (failedBatches.length === results.length && results.length === 0) {
+                // All failed
+                errorDiv.style.display = "block";
+                errorDiv.innerHTML = `
+                    <strong>Submission Failed:</strong><br>
+                    Could not send bags to TR. Please check your connection and try again.<br>
+                    <button class="retry-btn" onclick="submitData()">Retry All</button>
+                `;
+                showToast("Failed to send bags to TR");
+            } else {
+                // All success
+                let message = results.length + " bag(s) sent to Transfer Zone (TR)\n";
+                message += "Total Net Weight: " + totalNetWeight.toFixed(1) + " kg";
+                showToast(results.length + " bag(s) sent to TR successfully!");
+                
+                // Clear only successfully submitted bags
+                scannedBatches = scannedBatches.filter(b => b.status !== "submitted");
+                updateBatchListDisplay();
+                updateScanCounter();
+                
+                // Reset form if all bags were submitted
+                if (scannedBatches.length === 0) {
+                    resetForm();
+                }
+            }
+            
+        } catch (error) {
+            console.error("Error:", error);
+            errorDiv.style.display = "block";
+            errorDiv.innerHTML = `
+                <strong>Network Error:</strong><br>
+                ${error.message}<br>
+                Please check your internet connection and try again.
+                <button class="retry-btn" onclick="submitData()">Retry</button>
+            `;
+            showToast("Error sending data to TR");
+        } finally {
+            loading.style.display = "none";
+            checkEnableSubmit();
+        }
+    }
+    
+    async function retryFailedBatches() {
+        const failedBatches = scannedBatches.filter(b => b.status !== "submitted");
+        if (failedBatches.length > 0) {
+            await submitData();
+        }
+    }
+    
+    function resetForm() {
+        scannedBatches = [];
+        updateBatchListDisplay();
+        updateScanCounter();
+        
+        document.getElementById("qrInfo").style.display = "none";
+        document.getElementById("reader").style.display = "none";
+        document.getElementById("errorMessage").style.display = "none";
+        
+        checkEnableSubmit();
+    }
+    
+    function showToast(message) {
+        const toast = document.getElementById("toast");
+        toast.textContent = message;
+        toast.style.display = "block";
+        setTimeout(function() { 
+            toast.style.display = "none"; 
+        }, 3000);
+    }
+    
+    // Periodic check for connection status
+    async function checkConnection() {
+        try {
+            const response = await fetch(WEBHOOK_URL, { method: 'HEAD' });
+            if (response.ok) {
+                console.log("Webhook connection OK");
+            }
+        } catch (error) {
+            console.warn("Webhook connection check failed:", error);
+        }
+    }
+    
+    // Initialize
+    loadWeComUser();
+    checkConnection();
+    setInterval(checkConnection, 60000); // Check every minute
+</script>
+</body>
+</html>
