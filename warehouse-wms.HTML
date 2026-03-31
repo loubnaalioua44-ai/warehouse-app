@@ -745,7 +745,7 @@
         for (let i = 0; i < scannedBatches.length; i++) {
             let b = scannedBatches[i];
             let statusClass = b.isValid !== false ? "valid" : "invalid";
-            let statusText = b.isValid !== false ? (b.status === 'submitted' ? '? Submitted' : 'Valid') : (b.validationMessage || "Invalid");
+            let statusText = b.isValid !== false ? (b.status === 'submitted' ? '✓ Submitted' : 'Valid') : (b.validationMessage || "Invalid");
             
             html += `
                 <div class="batch-item ${statusClass}">
@@ -1050,8 +1050,8 @@
                 errorDiv.style.display = "block";
                 errorDiv.innerHTML = `
                     <strong>Partial Success:</strong><br>
-                    ? ${results.length} bag(s) processed successfully<br>
-                    ? ${failedBatches.length} bag(s) failed:<br>
+                    ✓ ${results.length} bag(s) processed successfully<br>
+                    ✗ ${failedBatches.length} bag(s) failed:<br>
                     ${failedBatches.map(f => `- ${f.batch}: ${f.error}`).join('<br>')}
                     <button class="retry-btn" onclick="retryFailedBatches()">Retry Failed</button>
                 `;
